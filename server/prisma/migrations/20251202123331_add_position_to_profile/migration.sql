@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE `fines` MODIFY `status` ENUM('ESTIMATING', 'UNPAID', 'PAID', 'WAIVED') NOT NULL DEFAULT 'UNPAID';
+
+-- AlterTable
+ALTER TABLE `profiles` ADD COLUMN `position` VARCHAR(191) NULL;

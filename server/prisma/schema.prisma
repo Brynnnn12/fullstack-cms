@@ -1,0 +1,182 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ==============================
+// 1. USER & AUTHENTICATION
+// ==============================
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String   // Disimpan hash
+  
+  // Relasi 1-to-1: Profile dipisah biar tabel User ringan
+  profile   Profile? 
+
+  // Relasi Many-to-Many: User bisa punya banyak Role lewat tabel Pivot
+  userRoles UserRole[]
+
+  // Relasi Transaksi
+  loans     Loan[]   // Riwayat peminjaman
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+// Tabel Profile (Terpisah)
+model Profile {
+  id          Int     @id @default(autoincrement())
+  fullName    String
+  department  String
+  position    String?
+  phoneNumber String?
+  address     String?
+  
+  userId      Int     @unique // Foreign Key unik (1-to-1)
+  user        User    @relation(fields: [userId], references: [id])
+
+  @@map("profiles")
+}
+
+// Master Data Role
+model Role {
+  id    Int        @id @default(autoincrement())
+  name  String     @unique // "ADMIN", "STAFF", "MANAGER"
+  users UserRole[] // Relasi ke pivot
+
+  @@map("roles")
+}
+
+// Tabel Pivot (User <-> Role)
+// Ini yang dimaksud "Role pakai Pivot"
+model UserRole {
+  id     Int  @id @default(autoincrement())
+  
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+  
+  roleId Int
+  role   Role @relation(fields: [roleId], references: [id])
+
+  assignedAt DateTime @default(now())
+
+  @@unique([userId, roleId]) // Mencegah duplikasi role yang sama untuk 1 user
+  @@map("user_roles")
+}
+
+// ==============================
+// 2. ASSET MANAGEMENT
+// ==============================
+
+model Asset {
+  id          Int         @id @default(autoincrement())
+  name        String      // "Macbook Pro M1"
+  code        String      @unique // "LPT-001"
+  price       Int         // Harga beli (untuk acuan denda kalau hilang)
+  
+  status      AssetStatus @default(AVAILABLE)
+  
+  loans       Loan[]
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@map("assets")
+}
+
+// ==============================
+// 3. LOAN & FINES (DENDA)
+// ==============================
+
+model Loan {
+  id          Int        @id @default(autoincrement())
+  
+  userId      Int
+  user        User       @relation(fields: [userId], references: [id])
+  
+  assetId     Int
+  asset       Asset      @relation(fields: [assetId], references: [id])
+
+  borrowDate  DateTime   @default(now())
+  dueDate     DateTime   // Tenggat waktu pengembalian
+  returnDate  DateTime?  // Kapan aktual dikembalikan
+  
+  status      LoanStatus @default(ONGOING)
+  
+  // Relasi ke Denda (Optional, cuma ada kalau rusak/hilang)
+  fine        Fine?
+
+  notes       String?    // Catatan kondisi saat kembali (misal: "Lecet dikit")
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("loans")
+}
+
+// Tabel Denda / Ganti Rugi
+model Fine {
+  id          Int        @id @default(autoincrement())
+  
+  loanId      Int        @unique // 1 Peminjaman cuma punya 1 denda maksimal
+  loan        Loan       @relation(fields: [loanId], references: [id])
+
+  amount      Int        // Nominal denda (Rp)
+  type        FineType   // RUSAK, HILANG, TERLAMBAT
+  status      FineStatus @default(UNPAID)
+  
+  description String?    // Detail kerusakan
+
+  paidAt      DateTime?  // Kapan dibayar
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("fines")
+}
+
+// ==============================
+// 4. ENUMS (Pilihan Status)
+// ==============================
+
+enum AssetStatus {
+  AVAILABLE   // Ada di gudang
+  BORROWED    // Sedang dipinjam
+  MAINTENANCE // Sedang diperbaiki
+  LOST        // Hilang (perlu ganti rugi)
+  BROKEN      // Rusak parah (perlu ganti rugi)
+}
+
+enum LoanStatus {
+  ONGOING     // Sedang jalan
+  RETURNED    // Kembali aman
+  OVERDUE     // Telat balikin
+  ISSUE       // Ada masalah (Rusak/Hilang)
+}
+
+enum FineType {
+  LATE        // Denda keterlambatan
+  DAMAGE      // Denda kerusakan (Service)
+  LOSS        // Denda hilang (Ganti baru)
+}
+
+enum FineStatus {
+  ESTIMATING  // Status Baru: Menunggu info biaya service
+  UNPAID      // Biaya sudah keluar, belum dibayar
+  PAID
+  WAIVED      // Denda dihapuskan (pemutihan)
+}
