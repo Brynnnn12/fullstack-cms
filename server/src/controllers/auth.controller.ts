@@ -67,6 +67,7 @@ export const meController = asyncHandler(
               phoneNumber: user.profile.phoneNumber,
             }),
             ...(user.profile.address && { address: user.profile.address }),
+            ...(user.profile.position && { position: user.profile.position }),
           }
         : null,
     };

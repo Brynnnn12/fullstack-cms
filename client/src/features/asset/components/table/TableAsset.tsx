@@ -103,11 +103,11 @@ export function TableAsset() {
       setAssets((prev) =>
         prev.filter((asset) => asset.id !== assetToDelete.id)
       );
-      toast.success("Asset deleted successfully");
+      toast.success("Asset Berhasil Dihapus");
       setDeleteDialogOpen(false);
       setAssetToDelete(null);
     } catch (error) {
-      toast.error("Failed to delete asset");
+      toast.error("Gagal Menghapus Asset");
       console.error(error);
     }
   };
@@ -140,12 +140,11 @@ export function TableAsset() {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Code</TableHead>
-            <TableHead>Price</TableHead>
+            <TableHead>Nama</TableHead>
+            <TableHead>Kode</TableHead>
+            <TableHead>Harga</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>Created At</TableHead>
-            <TableHead>Actions</TableHead>
+            <TableHead>Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -155,9 +154,7 @@ export function TableAsset() {
               <TableCell>{asset.code}</TableCell>
               <TableCell>${asset.price}</TableCell>
               <TableCell>{asset.status}</TableCell>
-              <TableCell>
-                {new Date(asset.createdAt).toLocaleDateString()}
-              </TableCell>
+
               <TableCell>
                 <div className="flex gap-2">
                   <Button

@@ -34,6 +34,7 @@ import {
   waiveFine,
   deleteFine,
 } from "../controllers/fine.controller.js";
+import { getDashboardStats } from "../controllers/dashboard.controller.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { requireRole } from "../middlewares/role.js";
 
@@ -45,6 +46,9 @@ router.get("/auth/me", authMiddleware, meController);
 
 // Profile routes
 router.patch("/profile", authMiddleware, updateProfileController);
+
+// Dashboard routes
+router.get("/dashboard/stats", authMiddleware, getDashboardStats);
 
 // User/Karyawan routes (Admin Only)
 router.get("/users", authMiddleware, requireRole("ADMIN"), getUsers);

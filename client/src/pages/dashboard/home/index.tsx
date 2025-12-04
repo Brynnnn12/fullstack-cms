@@ -7,24 +7,9 @@ import {
 import { Users, Package, BarChart3, Calendar, TrendingUp } from "lucide-react";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
 import { useAuthContext } from "@/hooks/useAuthContext";
+import { useDashboard } from "@/features/dashboard/hooks/useDashboard";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { ComponentType } from "react";
-
-// --- MOCK DATA (Nanti ini diganti API Call khusus Dashboard) ---
-const chartData = [
-  { month: "Jan", peminjaman: 12 },
-  { month: "Feb", peminjaman: 19 },
-  { month: "Mar", peminjaman: 15 },
-  { month: "Apr", peminjaman: 25 },
-  { month: "May", peminjaman: 22 },
-  { month: "Jun", peminjaman: 28 },
-];
-
-const chartConfig = {
-  peminjaman: {
-    label: "Peminjaman",
-    color: "hsl(var(--primary))", // Pakai variabel theme biar konsisten
-  },
-};
 
 interface StatsCardProps {
   title: string;
@@ -36,6 +21,7 @@ interface StatsCardProps {
 export function Home() {
   // 1. Cukup ambil user dari Context. Tidak perlu fetch ulang.
   const { user } = useAuthContext();
+  const { stats, loading, error } = useDashboard();
 
   console.log("DATA USER SAAT INI:", user);
   // Ambil profile langsung dari object user
@@ -43,6 +29,92 @@ export function Home() {
 
   // Tidak perlu useEffect untuk getProfile() lagi.
   // AuthProvider sudah menjamin user ter-load sebelum masuk sini (karena ProtectedRoute).
+
+  const chartConfig = {
+    peminjaman: {
+      label: "Peminjaman",
+      color: "hsl(var(--primary))", // Pakai variabel theme biar konsisten
+    },
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-6 fade-in animate-in duration-500">
+        {/* Welcome Message Skeleton */}
+        <div className="text-center space-y-2">
+          <Skeleton className="h-8 w-96 mx-auto" />
+          <Skeleton className="h-4 w-64 mx-auto" />
+          <div className="flex justify-center gap-4 mt-2">
+            <Skeleton className="h-6 w-24 rounded-full" />
+            <Skeleton className="h-6 w-32 rounded-full" />
+          </div>
+        </div>
+
+        {/* Stats Cards Skeleton */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
+            <Card key={i}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-4 w-4 rounded" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-8 w-16 mb-2" />
+                <Skeleton className="h-3 w-24" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Chart and Info Grid Skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+          {/* Chart Card Skeleton */}
+          <Card className="lg:col-span-4">
+            <CardHeader>
+              <Skeleton className="h-6 w-32" />
+            </CardHeader>
+            <CardContent className="pl-0">
+              <Skeleton className="h-[300px] w-full" />
+            </CardContent>
+          </Card>
+
+          {/* Info Card Skeleton */}
+          <Card className="lg:col-span-3 flex flex-col">
+            <CardHeader>
+              <Skeleton className="h-6 w-28" />
+            </CardHeader>
+            <CardContent className="flex-1">
+              <Skeleton className="h-16 w-full mb-4" />
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="flex items-start gap-3 p-3 rounded-lg"
+                  >
+                    <Skeleton className="mt-1 h-2 w-2 rounded-full shrink-0" />
+                    <div>
+                      <Skeleton className="h-4 w-24 mb-1" />
+                      <Skeleton className="h-3 w-32" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex justify-center items-center py-8">
+        <div className="text-center">
+          <p className="text-red-600">{error}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 fade-in animate-in duration-500">
@@ -77,20 +149,20 @@ export function Home() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatsCard
           title="Total Aset"
-          value="245"
-          desc="+12 dari bulan lalu"
+          value={stats?.totalAssets.value.toString() || "0"}
+          desc={`${stats?.totalAssets.change} ${stats?.totalAssets.changeDesc}`}
           icon={Package}
         />
         <StatsCard
           title="Aset Dipinjam"
-          value="42"
-          desc="17% dari total aset"
+          value={stats?.borrowedAssets.value.toString() || "0"}
+          desc={`${stats?.borrowedAssets.percentage}% ${stats?.borrowedAssets.percentageDesc}`}
           icon={Users}
         />
         <StatsCard
           title="Peminjaman Bulan Ini"
-          value="28"
-          desc="+8 dari bulan lalu"
+          value={stats?.loansThisMonth.value.toString() || "0"}
+          desc={`${stats?.loansThisMonth.change} ${stats?.loansThisMonth.changeDesc}`}
           icon={Calendar}
         />
       </div>
@@ -107,7 +179,7 @@ export function Home() {
           </CardHeader>
           <CardContent className="pl-0">
             <ChartContainer config={chartConfig} className="h-[300px] w-full">
-              <BarChart data={chartData}>
+              <BarChart data={stats?.monthlyTrends || []}>
                 <XAxis
                   dataKey="month"
                   stroke="#888888"
